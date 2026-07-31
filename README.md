@@ -2,8 +2,15 @@
 
 A local, touch-friendly cocktail display with a phone-accessible menu manager.
 
-For client-friendly download, Raspberry Pi installation, startup, and update
-instructions, see [CLIENT_DOWNLOAD_AND_SETUP.md](CLIENT_DOWNLOAD_AND_SETUP.md).
+For the easiest Raspberry Pi installation, see
+[CLIENT_QUICK_START.md](CLIENT_QUICK_START.md). The client only needs to run:
+
+```bash
+bash install-on-pi.sh
+```
+
+For complete setup and maintenance instructions, see
+[CLIENT_DOWNLOAD_AND_SETUP.md](CLIENT_DOWNLOAD_AND_SETUP.md).
 
 ## Features
 
