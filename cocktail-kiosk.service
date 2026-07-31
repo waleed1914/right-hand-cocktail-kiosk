@@ -1,0 +1,16 @@
+[Unit]
+Description=Cocktail touchscreen kiosk
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+Environment=COCKTAIL_ADMIN_PIN=2468
+WorkingDirectory=/home/pi/cocktail-kiosk
+ExecStart=/home/pi/cocktail-kiosk/.venv/bin/gunicorn --workers 2 --bind 0.0.0.0:5000 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

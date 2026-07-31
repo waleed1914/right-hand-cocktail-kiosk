@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="menu-header">
+  <span class="memphis-shape shape-dot" aria-hidden="true"></span>
+  <span class="memphis-shape shape-ring" aria-hidden="true"></span>
+  <span class="memphis-shape shape-star-box" aria-hidden="true">★</span>
+  <span class="memphis-shape shape-squiggle" aria-hidden="true">∿</span>
+  <span class="memphis-shape shape-triangle" aria-hidden="true"></span>
+  <span class="memphis-shape shape-confetti" aria-hidden="true">●</span>
+  <div class="brand-lockup">
+    <img src="{{ url_for('static', filename='right-hand-logo-stacked-compact.png', v='original-layout') }}" alt="Right Hand">
+  </div>
+</header>
+<main class="cocktail-grid">
+  {% for cocktail in cocktails %}
+  <a class="cocktail-card{% if cocktail.name == 'Operation Space Monkey' %} operation-card{% endif %}" data-tv-transition href="{{ url_for('cocktail_detail', cocktail_id=cocktail.id) }}">
+    {% if cocktail.name == 'Operation Space Monkey' %}
+      <img src="{{ url_for('static', filename='operation-space-monkey-menu-v2.png', v='larger-drink') }}" alt="{{ cocktail.name }}">
+    {% else %}
+      <img src="{{ url_for('static', filename=cocktail.image) }}" alt="{{ cocktail.name }}" style="object-position: {{ cocktail.image_position }}">
+    {% endif %}
+    <div class="card-shade"></div>
+    <div class="card-copy">
+      {% if cocktail.price %}<strong class="card-price">${{ cocktail.price }}</strong>{% endif %}
+      <h2>{{ cocktail.name }}</h2>
+      <p>{{ cocktail.short_description }}</p>
+      <span>Discover <b>→</b></span>
+    </div>
+  </a>
+  {% else %}
+  <section class="empty-state">
+    <h2>Your menu is ready.</h2>
+    <p>Add your first cocktail from the admin page.</p>
+  </section>
+  {% endfor %}
+</main>
+<footer class="menu-footer"><span>▲</span> Tap a cocktail to discover more <span>●</span></footer>
+{% endblock %}

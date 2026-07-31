@@ -1,0 +1,7 @@
+.venv/
+.agents/
+tmp/
+__pycache__/
+*.pyc
+instance/*
+!instance/cocktails.db
