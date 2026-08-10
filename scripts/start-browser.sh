@@ -11,6 +11,7 @@ exec chromium \
   --disable-infobars \
   --disable-session-crashed-bubble \
   --password-store=basic \
+  --touch-events=enabled \
   --disable-pinch \
   --force-device-scale-factor=1 \
   --overscroll-history-navigation=0 \
