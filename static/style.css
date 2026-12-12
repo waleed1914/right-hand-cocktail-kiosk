@@ -15,6 +15,8 @@ html {
   color: var(--ink);
   font-family: "DM Sans", system-ui, sans-serif;
   scrollbar-width: none;
+  touch-action: pan-y;
+  overflow-x: hidden;
 }
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
@@ -27,6 +29,9 @@ body {
   min-height: 100vh;
   position: relative;
   background: var(--logo-bg);
+  touch-action: pan-y;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 body::before {
   content: "";
@@ -186,14 +191,12 @@ h1, h2 { color: var(--gold); font-family: "Playfair Display", Georgia, serif; }
   background-position: center;
   background-size: 940px auto;
   background-blend-mode: screen;
+  touch-action: pan-y;
 }
-.cocktail-card { min-height: 31vh; position: relative; overflow: hidden; border: 5px solid var(--black); border-radius: 2px; text-decoration: none; background: #29251f; box-shadow: 9px 9px 0 var(--blue); }
+.cocktail-card { min-height: 31vh; position: relative; overflow: hidden; border: 5px solid var(--black); border-radius: 2px; text-decoration: none; background: #29251f; box-shadow: 9px 9px 0 var(--blue); touch-action: pan-y; -webkit-user-drag: none; }
 .cocktail-card:nth-child(3n+2) { box-shadow: 9px 9px 0 var(--red); transform: rotate(.4deg); }
 .cocktail-card:nth-child(3n) { box-shadow: 9px 9px 0 var(--yellow); transform: rotate(-.35deg); }
 .cocktail-card img { position: absolute; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
-.cocktail-card.hover-dwell { outline: 7px solid var(--yellow); outline-offset: -10px; }
-.cocktail-card.hover-dwell::after { content: ""; position: absolute; z-index: 3; inset: 0 auto 0 0; width: 0; background: #5ee3ff30; animation: hover-open-progress .7s linear forwards; pointer-events: none; }
-@keyframes hover-open-progress { to { width: 100%; } }
 .cocktail-card.fit-contain img {
   object-position: center !important;
 }

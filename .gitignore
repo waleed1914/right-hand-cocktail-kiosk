@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 instance/*
 !instance/cocktails.db
+.venv-local/
+nextion-assets.zip
