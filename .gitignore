@@ -7,3 +7,5 @@ instance/*
 !instance/cocktails.db
 .venv-local/
 nextion-assets.zip
+.venv-cad/
+enclosure-v2/out/preview/

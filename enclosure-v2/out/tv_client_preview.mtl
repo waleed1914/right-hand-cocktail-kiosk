@@ -1,0 +1,40 @@
+newmtl turquoise
+Kd 0.130 0.660 0.660
+Ka 0 0 0
+d 1
+
+newmtl purple
+Kd 0.470 0.180 0.780
+Ka 0 0 0
+d 1
+
+newmtl pink
+Kd 1.000 0.120 0.560
+Ka 0 0 0
+d 1
+
+newmtl yellow
+Kd 1.000 0.760 0.050
+Ka 0 0 0
+d 1
+
+newmtl white
+Kd 0.960 0.960 0.960
+Ka 0 0 0
+d 1
+
+newmtl black
+Kd 0.050 0.050 0.050
+Ka 0 0 0
+d 1
+
+newmtl silver
+Kd 0.780 0.780 0.820
+Ka 0 0 0
+d 1
+
+newmtl screen
+Kd 0.100 0.060 0.250
+Ka 0 0 0
+d 1
+
