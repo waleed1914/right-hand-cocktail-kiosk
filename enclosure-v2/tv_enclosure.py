@@ -96,7 +96,12 @@ KNOB_SKIRT_D, KNOB_SKIRT_H = 36.0, 8.0
 KNOB_CAP_D, KNOB_CAP_H = 30.0, 12.0
 PANEL_SCREWS = [(PX, 117.0), (PX, 80.0)]
 
-GRILLE_Z0, GRILLE_Z1, GRILLE_T, GRILLE_R = 22.0, 70.0, 5.0, 7.0
+GRILLE_Z0, GRILLE_Z1, GRILLE_R = 22.0, 70.0, 7.0
+GRILLE_PROUD = 3.0              # how far it stands out of the body front
+GRILLE_POCKET = 1.5             # engraved depth in the body front (wall is 3 mm)
+GRILLE_CLOTH = 0.3              # room for black speaker cloth behind the grille
+GRILLE_CLEAR = 0.2              # gap all around in the pocket
+SLOT_N, SLOT_L, SLOT_H, SLOT_PITCH = 5, 42.0, 4.4, 7.8
 SPK_X, SPK_Z = PX, (GRILLE_Z0 + GRILLE_Z1) / 2
 SPK_D, SPK_SOUND_HOLE = 40.0, 36.0
 GRILLE_SCREWS = [(PX - 22, GRILLE_Z0 + 4), (PX + 22, GRILLE_Z1 - 4)]
@@ -125,12 +130,23 @@ CELL_D, CELL_L = 18.6, 65.5
 CELL_X = -42.0           # centre of the 3-cell pack on the tray
 
 # base plinth (pink) + feet (yellow)
-PL_H = 14.0
+# The plinth is a low rail with a taller leg at each corner and an arch between
+# the legs; the feet carry on the same corner shape and taper.
+PL_H = 18.0             # height at the corner legs
+PL_RAIL = 8.0           # height of the rail in the arches
 PL_PTS = [(-133, 2), (133, 2), (98, 148), (-98, 148)]
-PL_R = 12.0
+PL_R = 7.0
+PL_WALL = 3.0
+PL_TAPER = 2.0          # legs lean in by this much over PL_H
+LEG_XF, LEG_XB = 90.0, 60.0     # inner edge of the front / back legs (|x|, at the leg bottom)
+LEG_YF, LEG_YB = 40.0, 110.0    # inner edge of the front / back legs (y, at the leg bottom)
+LEG_FLARE = 6.0         # legs get this much wider towards the rail
+ARCH_R = 6.0
 PLINTH_SCREWS = [(-97, 20), (97, 20), (-76, 138), (76, 138)]
 FEET = [(-118, 14), (118, 14), (-86, 134), (86, 134)]
-FOOT_L, FOOT_W, FOOT_H = 40.0, 22.0, 10.0
+FOOT_H = 10.0
+FOOT_STEP = 0.6         # small shadow line between leg and foot
+FOOT_TAPER = 2.0        # feet lean in by this much over FOOT_H
 
 # antenna
 DOME_X, DOME_Y, DOME_R, DOME_CUT = XB, 50.0, 28.0, 6.0
@@ -265,6 +281,9 @@ def make_body():
     # panel + grille screws
     for (x, z) in PANEL_SCREWS + GRILLE_SCREWS:
         cuts.append(cyl((x, -1, z), M3_CLEAR, T + 2))
+    # engraved pocket the grille sits in
+    cuts.append(rbox_y(PX, SPK_Z, PANEL_W + 2 * GRILLE_CLEAR, GRILLE_Z1 - GRILLE_Z0 + 2 * GRILLE_CLEAR,
+                       GRILLE_R + GRILLE_CLEAR, -1, GRILLE_POCKET))
     # speaker sound hole
     cuts.append(cyl((SPK_X, -1, SPK_Z), SPK_SOUND_HOLE, T + 2))
     # back-cover insert holes
@@ -284,6 +303,7 @@ def make_body():
             z = 72 + i * 9
             cuts.append(box(min(sx * 100, sx * 170), max(sx * 100, sx * 170),
                             40, 100, z, z + 4.5))
+    cuts.append(top_bolt_pocket_body())
     return body.cut(*cuts).clean()
 
 
@@ -301,6 +321,7 @@ def make_bezel():
         rrect_wire_xz(XB, ZB, WIN_W, WIN_H, WIN_R, T),
         rrect_wire_xz(XB, ZB, WIN_W, WIN_H, WIN_R, T + 1)], False)
     cuts = [bowl] + [cyl((x, -6.5, z), M3_INSERT, 6.6) for (x, z) in bezel_screws()]
+    cuts.append(top_bolt_pocket_bezel())
     return fr.cut(*cuts).clean()
 
 
@@ -317,20 +338,17 @@ def make_panel():
 
 
 def make_grille():
-    zc = (GRILLE_Z0 + GRILLE_Z1) / 2
-    g = rbox_y(PX, zc, PANEL_W, GRILLE_Z1 - GRILLE_Z0, GRILLE_R, -GRILLE_T, 0)
-    g = g.fillet(1.5, edges_where(g, lambda b: b.ymax < -GRILLE_T + 1e-3))
-    frame = rbox_y(PX, zc, PANEL_W, GRILLE_Z1 - GRILLE_Z0, GRILLE_R, -GRILLE_T - 1.5, -GRILLE_T + 0.5) \
-        .cut(rbox_y(PX, zc, PANEL_W - 8, GRILLE_Z1 - GRILLE_Z0 - 8, GRILLE_R - 4, -GRILLE_T - 2, 1))
-    frame = frame.fillet(0.8, edges_where(frame, lambda b: b.ymax < -GRILLE_T - 1.5 + 1e-3))
-    g = g.fuse(frame)
-    cuts = []
-    for i in range(7):
-        z = zc + (i - 3) * 5.6
-        cuts.append(rbox_y(PX, z, 36, 3.0, 1.4, -GRILLE_T - 1, 1))
-    for (x, z) in GRILLE_SCREWS:
-        cuts.append(cyl((x, -3.8, z), M3_PILOT, 4))
-    return g.cut(*cuts).clean()
+    """Yellow grille, sunk into the body front, with wide softened slots."""
+    zc, yf, yb = SPK_Z, -GRILLE_PROUD, GRILLE_POCKET - GRILLE_CLOTH
+    g = rbox_y(PX, zc, PANEL_W, GRILLE_Z1 - GRILLE_Z0, GRILLE_R, yf, yb)
+    g = g.fillet(1.5, edges_where(g, lambda b: b.ymax < yf + 1e-3))
+    g = g.cut(*[rbox_y(PX, zc + (i - (SLOT_N - 1) / 2) * SLOT_PITCH, SLOT_L, SLOT_H,
+                       SLOT_H / 2 - 0.05, yf - 1, yb + 1) for i in range(SLOT_N)])
+    # round over the slot edges on the front
+    g = g.fillet(0.7, edges_where(g, lambda b: b.ymax < yf + 1e-3 and b.xmin > PX - SLOT_L / 2 - 0.1
+                                  and b.xmax < PX + SLOT_L / 2 + 0.1
+                                  and abs((b.zmin + b.zmax) / 2 - zc) < 2 * SLOT_PITCH + SLOT_H / 2 + 0.1))
+    return g.cut(*[cyl((x, yf + 0.8, z), M3_PILOT, 6) for (x, z) in GRILLE_SCREWS]).clean()
 
 
 def make_knob_base(power=True):
@@ -349,7 +367,8 @@ def make_knob_base(power=True):
         flat = Solid.makeBox(10, 10, 16, V(-5, -SHAFT_D / 2 + SHAFT_FLAT + 0.1, -1))
         k = k.cut(bore.cut(flat))
     else:
-        k = k.fuse(Solid.makeCylinder(5.8 / 2, 5.0, V(0, 0, -5.0)))  # pin into panel
+        # pin into the panel; runs up through the 3 mm recess into the hub
+        k = k.fuse(Solid.makeCylinder(5.8 / 2, 8.5, V(0, 0, -5.0)))
     return k.clean()
 
 
@@ -419,30 +438,71 @@ def make_tray():
     return tr.cut(*cuts).clean()
 
 
+def _base_wire(inset, z):
+    w = Wire.makePolygon([V(x, y, z) for x, y in PL_PTS], close=True)
+    w = w.fillet2D(PL_R, w.Vertices())
+    return w.offset2D(-inset)[0] if inset else w
+
+
 def make_plinth():
-    outer = xy_poly(PL_PTS, -PL_H, PL_H, PL_R)
-    inner = cq.Workplane("XY").workplane(offset=-PL_H - 1).polyline(PL_PTS).close() \
-        .offset2D(-3).extrude(PL_H - 3 + 1).val()
-    p = outer.cut(inner)
-    cols = [cyl((x, y, -PL_H), 10, PL_H, (0, 0, 1)) for (x, y) in PLINTH_SCREWS + FEET]
-    p = p.fuse(*[c.intersect(outer) for c in cols])
-    cuts = []
+    outer = Solid.makeLoft([_base_wire(PL_TAPER, -PL_H), _base_wire(0, 0)], True)
+    outer = outer.chamfer(1.0, None, edges_where(outer, lambda b: b.zmin > -1e-3))
+    cavity = Solid.extrudeLinear(Face.makeFromWires(_base_wire(PL_WALL + PL_TAPER, -PL_H - 1)),
+                                 V(0, 0, PL_H - PL_WALL + 1))
+    p = outer.cut(cavity)
+    # solid corner legs
+    legs = [box(*sorted((sx * 150, sx * (xi - 2 * LEG_FLARE))), *ys, -PL_H, 0).intersect(outer)
+            for sx in (-1, 1)
+            for xi, ys in ((LEG_XF, (0, LEG_YF + 2 * LEG_FLARE)), (LEG_XB, (LEG_YB - 2 * LEG_FLARE, 150)))]
+    p = p.fuse(*legs)
+
+    def arch(half, centre=0.0):
+        """Arch opening as (u, z) wire points -> flared sides, rounded top corners."""
+        k = LEG_FLARE / (PL_H - PL_RAIL)
+        lo = half + k * 1.0
+        return [(centre - lo, -PL_H - 1), (centre + lo, -PL_H - 1),
+                (centre + half - LEG_FLARE, -PL_RAIL), (centre - half + LEG_FLARE, -PL_RAIL)]
+
+    def arch_wire(pts, to3d):
+        w = Wire.makePolygon([to3d(u, z) for u, z in pts], close=True)
+        return w.fillet2D(ARCH_R, [v for v in w.Vertices() if v.Z > -PL_RAIL - 1e-3])
+
+    ym = (LEG_YF + LEG_YB) / 2
+    front = arch_wire(arch(LEG_XF), lambda u, z: V(u, -5, z))
+    back = arch_wire(arch(LEG_XB), lambda u, z: V(u, ym, z))
+    side = arch_wire(arch((LEG_YB - LEG_YF) / 2, ym), lambda u, z: V(-200, u, z))
+    cuts = [Solid.extrudeLinear(Face.makeFromWires(front), V(0, ym + 5, 0)),
+            Solid.extrudeLinear(Face.makeFromWires(back), V(0, 160 - ym, 0)),
+            Solid.extrudeLinear(Face.makeFromWires(side), V(400, 0, 0))]
     for (x, y) in PLINTH_SCREWS:
         cuts.append(cyl((x, y, -PL_H - 1), M3_CLEAR, PL_H + 2, (0, 0, 1)))
-        cuts.append(cyl((x, y, -PL_H - 1), M3_HEAD, 1 + 8, (0, 0, 1)))
+        cuts.append(cyl((x, y, -PL_H - 1), M3_HEAD, 1 + PL_H - 6, (0, 0, 1)))
     for (x, y) in FEET:
-        cuts.append(cyl((x, y, -PL_H - 1), M3_INSERT, 1 + 6.5, (0, 0, 1)))
+        cuts.append(cyl((x, y, -PL_H - 1), M3_INSERT, 1 + 9, (0, 0, 1)))
     return p.cut(*cuts).clean()
 
 
-def make_foot():
-    """Local: centred at origin, z=0 bottom (on the table)."""
-    f = Solid.makeBox(FOOT_L, FOOT_W, FOOT_H, V(-FOOT_L / 2, -FOOT_W / 2, 0))
-    f = f.fillet(4.0, edges_where(f, lambda b: b.zlen > FOOT_H - 1e-3))
-    f = f.chamfer(2.0, None, edges_where(f, lambda b: b.zmax < 1e-3))
-    f = f.cut(Solid.makeCylinder(M3_CLEAR / 2, FOOT_H + 2, V(0, 0, -1)))
-    f = f.cut(Solid.makeCylinder(M3_HEAD / 2, 1 + FOOT_H - 4, V(0, 0, -1)))
-    return f.clean()
+def make_foot(front=True):
+    """Left foot in its assembled position (the right one is the mirror image).
+    Same corner shape as the leg above it. A peg on top drops into the plinth's
+    screw recess, so one M3 screw holds the foot without it turning."""
+    zt, zb = -PL_H, -PL_H - FOOT_H
+    i0 = PL_TAPER + FOOT_STEP
+    f = Solid.makeLoft([_base_wire(i0 + FOOT_TAPER, zb), _base_wire(i0, zt)], True)
+    # sloped inner ends
+    xi, yi, sy = (LEG_XF, LEG_YF, 1) if front else (LEG_XB, LEG_YB, -1)
+    lo, hi = FOOT_STEP + FOOT_TAPER, FOOT_STEP
+
+    def rect(d, z):
+        ys = sorted((yi - sy * d, yi - sy * 80))
+        return Wire.makePolygon([V(-200, ys[0], z), V(-xi - d, ys[0], z),
+                                 V(-xi - d, ys[1], z), V(-200, ys[1], z)], close=True)
+    f = f.intersect(Solid.makeLoft([rect(lo, zb), rect(hi, zt)], True)).clean()
+    f = f.chamfer(0.8, None, edges_where(f, lambda b: b.zmax < zb + 1e-3))
+    (px, py), (sx, sy_) = (PLINTH_SCREWS[0], FEET[0]) if front else (PLINTH_SCREWS[2], FEET[2])
+    f = f.fuse(cyl((px, py, zt - 1), M3_HEAD - 0.4, 4, (0, 0, 1)))
+    return f.cut(cyl((sx, sy_, zb - 1), M3_CLEAR, FOOT_H + 2, (0, 0, 1)),
+                 cyl((sx, sy_, zb - 1), M3_HEAD, 1 + FOOT_H - 4, (0, 0, 1))).clean()
 
 
 def rod_dir(side):
@@ -477,20 +537,52 @@ def make_rod():
 
 
 # ---------- decorations (glue-on, flat back, local XY, thickness +Z) ----------
-def _bevel_top(shape, top_z, size):
-    try:
-        return shape.chamfer(size, None, edges_where(shape, lambda bb: bb.zmin > top_z - 1e-3))
-    except Exception:
-        return shape
+# --- top bolt: sits in a pocket in the purple frame and one in the body ---
+# outline in front view (x, z): lower tip, peak, notch, tail tip, valley, notch
+TB_PTS = [(47, 145), (88, 172), (85, 158.5), (136, 170), (77, 146.5), (74.5, 154.5)]
+TB_PROUD = 3.0           # how far it stands out in front of the purple frame
+TB_POCKET_BEZEL = 1.5    # engraving depth in the purple frame
+TB_POCKET_BODY = 1.0     # engraving depth in the turquoise front (wall is 3 mm)
+TB_CLEAR = 0.2           # glue gap all around
 
 
-def make_bolt(scale=0.55, t=4.0):
-    """Flat zig-zag bolt (same shape as the corner bolt), bevelled on top."""
-    pts = [(u * scale, v * scale) for u, v in bolt_outline()]
-    cu = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
-    cv = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
-    b = xy_poly([(u - cu, v - cv) for u, v in pts], 0, t)
-    return _bevel_top(b, t, 1.2).clean()
+def _tb_prism(y0, y1, grow=0.0):
+    w = Wire.makePolygon([V(x, y0, z) for x, z in TB_PTS], close=True)
+    if grow:
+        w = w.offset2D(grow, "intersection")[0]
+    return Solid.extrudeLinear(Face.makeFromWires(w), V(0, y1 - y0, 0))
+
+
+def _tb_neighbours(g, y_bezel, y_panel):
+    """Bezel and control panel outlines grown by g, from the given y backwards."""
+    zc = (PANEL_Z0 + PANEL_Z1) / 2
+    return [rbox_y(XB, ZB, BZ_W + 2 * g, BZ_H + 2 * g, BZ_R + g, y_bezel, 5),
+            rbox_y(PX, zc, PANEL_W + 2 * g, PANEL_Z1 - PANEL_Z0 + 2 * g, PANEL_R + g, y_panel, 5)]
+
+
+def _tb_flat(y0, y1):
+    """Flat part of the body's front face (inside its rounded edge)."""
+    m = FRONT_FILLET + 1.5
+    return rbox_y(0, H / 2, WF - 2 * m - 4, H - 2 * m, R - m, y0, y1)
+
+
+def top_bolt_pocket_bezel():
+    return _tb_prism(-BZ_T - 1, -BZ_T + TB_POCKET_BEZEL, TB_CLEAR)
+
+
+def top_bolt_pocket_body():
+    p = _tb_prism(-1, TB_POCKET_BODY, TB_CLEAR).intersect(_tb_flat(-2, 3))
+    return p.cut(*_tb_neighbours(0.1, -3, -3))
+
+
+def make_top_bolt():
+    """Assembled position. The back is stepped: it fills down to the bottom of
+    the bezel pocket, the control panel and the body pocket."""
+    yf, yb = -BZ_T - TB_PROUD, -BZ_T + TB_POCKET_BEZEL - 0.1
+    b = _tb_prism(yf, TB_POCKET_BODY - 0.1)
+    b = b.chamfer(1.0, None, edges_where(b, lambda bb: bb.ymax < yf + 1e-3))
+    behind = box(-200, 200, yb, 5, -50, 250).cut(_tb_flat(yb - 1, 6))
+    return b.cut(behind, *_tb_neighbours(0.3, yb, -PANEL_T - 0.1)).clean()
 
 
 # --- big bolt wrapped around the front-left corner (as in the reference) ---
@@ -555,16 +647,71 @@ def make_dot(d=30.0, t=4.0):
     return c.fillet(1.0, edges_where(c, lambda bb: bb.zmin > t - 1e-3))
 
 
-def make_checker(length, rows=2, sq=8.0, base=1.6, raised=1.0, part="all"):
-    """Two-colour checker strip: print the base in white, swap to black at
-    z = base (filament change / AMS) so the raised squares come out black."""
-    n = int(length // sq)
-    strip = Solid.makeBox(n * sq, rows * sq, base, V(-n * sq / 2, -rows * sq / 2, 0))
-    squares = [Solid.makeBox(sq, sq, raised + 0.01, V(-n * sq / 2 + i * sq, -rows * sq / 2 + j * sq, base - 0.01))
+# --- checker band: flat front strip + one wrapped piece per side ---
+CK_SQ = 7.0              # square size
+CK_Z0 = FRONT_FILLET     # bottom of the band (the front face is flat from here up)
+CK_BASE, CK_RAISED = 1.6, 1.0
+CK_FRONT_N = 35          # squares on the flat front strip; must be ODD so both ends match
+CK_WRAP_N = 22           # squares on each wrapped piece (corner + side)
+CK_GAP = 0.05            # keeps diagonal squares from sharing an edge (clean mesh)
+
+
+def make_checker(n, rows=2, part="all"):
+    """Flat two-colour strip: print the base in white, swap to black at
+    z = CK_BASE (filament change / AMS) so the raised squares come out black."""
+    sq, g = CK_SQ, CK_GAP
+    strip = Solid.makeBox(n * sq, rows * sq, CK_BASE, V(-n * sq / 2, -rows * sq / 2, 0))
+    squares = [Solid.makeBox(sq - 2 * g, sq - 2 * g, CK_RAISED + 0.01,
+                             V(-n * sq / 2 + i * sq + g, -rows * sq / 2 + j * sq + g, CK_BASE - 0.01))
                for i in range(n) for j in range(rows) if (i + j) % 2 == 0]
     if part == "squares":
         return cq.Compound.makeCompound(squares)
     return strip.fuse(*squares).clean()
+
+
+def _wrap_point(s):
+    """Plan-view point + outward normal, `s` mm along the body surface from the
+    left end of the front strip, around the corner and back along the side."""
+    th = math.atan2((WF - WB) / 2, D)
+    r = FRONT_FILLET
+    cx = -WF / 2 + r * (1 + math.sin(th)) / math.cos(th)     # corner arc centre (cx, r)
+    x0 = -CK_FRONT_N * CK_SQ / 2
+    flat, turn = x0 - cx, math.pi / 2 + th
+    if s <= flat:
+        return x0 - s, 0.0, 0.0, -1.0
+    a = min((s - flat) / r, turn)
+    nx, ny = -math.sin(a), -math.cos(a)
+    rest = max(0.0, s - flat - r * turn)
+    return cx + r * nx + rest * math.sin(th), r + r * ny + rest * math.cos(th), nx, ny
+
+
+def make_checker_wrap():
+    """Left wrapped piece: hugs the front, the rounded corner and the side.
+    Returns (complete part, black squares only). The right one is its mirror."""
+    body, base, top = make_outer(), make_outer(CK_BASE), make_outer(CK_BASE + CK_RAISED)
+
+    def cell(s0, s1, z0, z1):
+        (xa, ya, na, ma), (xb, yb, nb, mb) = _wrap_point(s0), _wrap_point(s1)
+        i, o = 5.5, 8.0      # reach inwards / outwards of the body surface
+        # tangent corner point keeps the outside of the arc inside the cell
+        xm, ym, nm, mm = _wrap_point((s0 + s1) / 2)
+        return xy_poly([(xa - na * i, ya - ma * i), (xa + na * o, ya + ma * o),
+                        (xm + nm * (o + 1), ym + mm * (o + 1)),
+                        (xb + nb * o, yb + mb * o), (xb - nb * i, yb - mb * i)], z0, z1 - z0)
+
+    skin_base, skin_top = base.cut(body), top.cut(body)
+    strip, squares = [], []
+    for k in range(CK_WRAP_N):
+        s0, s1 = k * CK_SQ, (k + 1) * CK_SQ
+        strip.append(cell(s0, s1, CK_Z0, CK_Z0 + 2 * CK_SQ).intersect(skin_base))
+        for j in range(2):
+            if (k + 1 + j) % 2 == 0:       # carries on the pattern of the front strip
+                z = CK_Z0 + j * CK_SQ
+                squares.append(cell(s0 + CK_GAP, s1 - CK_GAP, z + CK_GAP, z + CK_SQ - CK_GAP)
+                               .intersect(skin_top))
+    whole = strip[0].fuse(*strip[1:]).fuse(*squares).clean()
+    black = cq.Compound.makeCompound([q.cut(base) for q in squares])
+    return whole, black
 
 
 # =============================================================================
@@ -620,9 +767,10 @@ def build():
     P["base_plinth"] = (plinth, PINK, plinth.rotate(V(0, 0, 0), V(1, 0, 0), 180), 1)
     print("  tray, plinth")
 
-    foot = make_foot()
-    feet = [foot.translate(V(x, y, -PL_H - FOOT_H)) for (x, y) in FEET]
-    P["foot"] = (cq.Compound.makeCompound(feet), YELLOW, foot, 4)
+    for end in ("front", "back"):
+        foot = make_foot(end == "front")
+        P[f"foot_{end}_left"] = (foot, YELLOW, foot, 1)
+        P[f"foot_{end}_right"] = (foot.mirror("YZ"), YELLOW, foot.mirror("YZ"), 1)
 
     kb_p, kb_d, cap = make_knob_base(True), make_knob_base(False), make_knob_cap()
     gap = 1.0
@@ -650,33 +798,31 @@ def build():
     print("  antenna")
 
     # decorations (positions are only a suggestion - they are glued on)
-    bolt, tri, dot = make_bolt(0.42), make_triangle(27.0), make_dot(20.0)
+    tbolt, tri, dot = make_top_bolt(), make_triangle(27.0), make_dot(20.0)
     lm = (-WF / 2 + FRONT_FILLET + XB - BZ_W / 2) / 2      # middle of the left margin
-    P["deco_bolt_top"] = (place_front(bolt, 64, -BZ_T, 166), PINK, bolt, 1)
+    P["deco_bolt_top"] = (tbolt, PINK, tbolt.rotate(V(0, 0, 0), V(1, 0, 0), 90), 1)
     cbolt = make_corner_bolt()
     P["deco_bolt_corner"] = (cbolt, PINK, corner_bolt_print_rotation(cbolt), 1)
     P["deco_triangle"] = (place_front(tri, lm, 0, 140), YELLOW, tri, 1)
     P["deco_dot"] = (place_front(dot, lm, 0, 102), PINK, dot, 1)
-    chk_front = make_checker(256)
-    chk_side = make_checker(128)
-    chk_vert = make_checker(72)
-    side_strips = [place_left_side(chk_side, 75, 11),
-                   place_left_side(chk_vert.rotate(V(0, 0, 0), V(0, 0, 1), 90), 17, 120)]
-    P["deco_checker_front"] = (place_front(chk_front, -10, 0, 13), WHITE, chk_front, 1)
-    P["deco_checker_side"] = (cq.Compound.makeCompound(
-        [side_strips[0], side_strips[0].mirror("YZ")]), WHITE, chk_side, 2)
-    P["deco_checker_vertical"] = (side_strips[1], WHITE, chk_vert, 1)
+    zc = CK_Z0 + CK_SQ
+    chk_front, chk_vert = make_checker(CK_FRONT_N), make_checker(10)
+    vert_rot = (V(0, 0, 0), V(0, 0, 1), 90)
+    wrap_l, wrap_black = make_checker_wrap()
+    wrap_r = wrap_l.mirror("YZ")
+    P["deco_checker_front"] = (place_front(chk_front, 0, 0, zc), WHITE, chk_front, 1)
+    P["deco_checker_wrap_left"] = (wrap_l, WHITE, wrap_l, 1)
+    P["deco_checker_wrap_right"] = (wrap_r, WHITE, wrap_r, 1)
+    P["deco_checker_vertical"] = (place_left_side(chk_vert.rotate(*vert_rot), 17, 120),
+                                  WHITE, chk_vert, 1)
     print("  decorations")
 
     # black squares of the checker strips (preview colour only)
-    sq_f = make_checker(256, part="squares")
-    sq_s = make_checker(128, part="squares")
+    wrap_black = wrap_black.translate(V(-0.05, -0.05, 0))
     checker_black = cq.Compound.makeCompound([
-        place_front(sq_f, -10, -0.05, 13),
-        place_left_side(sq_s, 75, 11, outset=0.05),
-        place_left_side(sq_s, 75, 11, outset=0.05).mirror("YZ"),
-        place_left_side(make_checker(72, part="squares").rotate(V(0, 0, 0), V(0, 0, 1), 90),
-                        17, 120, outset=0.05)])
+        place_front(make_checker(CK_FRONT_N, part="squares"), 0, -0.05, zc),
+        wrap_black, wrap_black.mirror("YZ"),
+        place_left_side(make_checker(10, part="squares").rotate(*vert_rot), 17, 120, outset=0.05)])
 
     # reference (not printed): display module, speaker, cells
     disp = rbox_y(PCBX, PCBZ, PCB_W, PCB_H, 3, T + STACK, T + STACK + PCB_T)
@@ -686,6 +832,8 @@ def build():
         "ref_screen": (rbox_y(XB, ZB, AA_W, AA_H, 0, T - 0.05, T + 0.2), GLASS),
         "ref_checker_black": (checker_black, BLACK),
         "ref_speaker": (cyl((SPK_X, T, SPK_Z), SPK_D, 5.2), BLACK),
+        "ref_speaker_cloth": (rbox_y(PX, SPK_Z, PANEL_W - 1, GRILLE_Z1 - GRILLE_Z0 - 1, GRILLE_R,
+                                     GRILLE_POCKET - GRILLE_CLOTH + 0.05, GRILLE_POCKET - 0.05), BLACK),
         "ref_cells": (cq.Compound.makeCompound([
             cyl((CELL_X + i * (CELL_D + 0.8), (TRAY_Y0 + TRAY_Y1) / 2 - CELL_L / 2,
                  T + TRAY_STANDOFF + TRAY_T + 1.5 + CELL_D / 2), CELL_D, CELL_L)
@@ -711,7 +859,7 @@ def export(P, ref):
     assy = cq.Assembly(name="right_hand_tv_v2")
     for name, (asm, color, prn, qty) in P.items():
         assy.add(asm, name=name, color=color)
-        asm.exportStl(os.path.join(OUT, "preview", f"{name}.stl"), 0.08, 0.3)
+        asm.exportStl(os.path.join(OUT, "preview", f"{name}.stl"), 0.03, 0.1)
         if prn is not None:
             bb = tight_bbox(prn)
             prn = prn.translate(V(-(bb.xmin + bb.xmax) / 2, -(bb.ymin + bb.ymax) / 2, -bb.zmin))
@@ -722,7 +870,7 @@ def export(P, ref):
             print(f"  {fn:28s} {bb.xlen:6.1f} x {bb.ylen:6.1f} x {bb.zlen:6.1f} mm")
     for name, (shape, color) in ref.items():
         assy.add(shape, name=name, color=color)
-        shape.exportStl(os.path.join(OUT, "preview", f"{name}.stl"), 0.08, 0.3)
+        shape.exportStl(os.path.join(OUT, "preview", f"{name}.stl"), 0.03, 0.1)
     assy.export(os.path.join(OUT, "tv_assembly.step"))
     export_color_obj(P, ref)
 
@@ -738,11 +886,12 @@ SHOW_PARTS = {
     "body": "turquoise", "back_cover": "turquoise", "bezel": "purple",
     "control_panel": "white", "speaker_grille": "yellow", "knob_cap": "yellow",
     "knob_base_power": "pink", "knob_base_dummy": "pink", "base_plinth": "pink",
-    "foot": "yellow", "antenna_dome": "yellow", "antenna_tip": "pink",
+    "foot_front_left": "yellow", "foot_front_right": "yellow",
+    "foot_back_left": "yellow", "foot_back_right": "yellow", "antenna_dome": "yellow", "antenna_tip": "pink",
     "antenna_rod_optional": "silver", "deco_bolt_top": "pink", "deco_bolt_corner": "pink",
     "deco_triangle": "yellow", "deco_dot": "pink", "deco_checker_front": "white",
-    "deco_checker_side": "white", "deco_checker_vertical": "white",
-    "ref_checker_black": "black", "ref_screen": "screen",
+    "deco_checker_wrap_left": "white", "deco_checker_wrap_right": "white", "deco_checker_vertical": "white",
+    "ref_checker_black": "black", "ref_speaker_cloth": "black", "ref_screen": "screen",
 }
 
 
@@ -760,7 +909,7 @@ def export_color_obj(P, ref):
         for name, col in SHOW_PARTS.items():
             if name not in shapes:
                 continue
-            verts, tris = shapes[name].tessellate(0.1, 0.3)
+            verts, tris = shapes[name].tessellate(0.03, 0.1)
             f.write(f"o {name}\nusemtl {col}\n")
             for v in verts:
                 f.write(f"v {v.x:.3f} {v.y:.3f} {v.z:.3f}\n")
@@ -772,10 +921,21 @@ def export_color_obj(P, ref):
 
 def check(P, ref):
     """Interference checks between parts that must not touch."""
-    pairs = [("body", "bezel"), ("body", "control_panel"), ("body", "speaker_grille"),
+    pairs = [("base_plinth", "foot_front_left"), ("base_plinth", "foot_front_right"),
+             ("base_plinth", "foot_back_left"), ("base_plinth", "foot_back_right"),
+             ("base_plinth", "deco_checker_front"),
+             ("speaker_grille", "ref_speaker_cloth"), ("body", "ref_speaker_cloth"),
+             ("body", "deco_bolt_top"), ("bezel", "deco_bolt_top"), ("control_panel", "deco_bolt_top"),
+             ("knob_base_power", "deco_bolt_top"), ("knob_cap", "deco_bolt_top"),
+             ("body", "bezel"), ("body", "control_panel"), ("body", "speaker_grille"),
              ("body", "back_cover"), ("body", "electronics_tray"), ("body", "base_plinth"),
              ("body", "antenna_dome"), ("body", "deco_bolt_corner"), ("bezel", "deco_bolt_corner"),
-             ("deco_bolt_corner", "deco_checker_vertical"), ("deco_bolt_corner", "deco_checker_side"), ("bezel", "ref_display"), ("body", "ref_display"), ("bezel", "ref_screen"),
+             ("deco_bolt_corner", "deco_checker_vertical"), ("deco_bolt_corner", "deco_checker_wrap_left"),
+             ("body", "deco_checker_wrap_left"), ("body", "deco_checker_wrap_right"),
+             ("body", "deco_checker_front"), ("bezel", "deco_checker_front"),
+             ("speaker_grille", "deco_checker_front"), ("base_plinth", "deco_checker_wrap_left"),
+             ("deco_checker_front", "deco_checker_wrap_left"), ("deco_checker_front", "deco_checker_wrap_right"),
+             ("bezel", "ref_display"), ("body", "ref_display"), ("bezel", "ref_screen"),
              ("body", "ref_speaker"), ("electronics_tray", "ref_cells"),
              ("body", "ref_cells"), ("body", "knob_base_power"), ("control_panel", "knob_base_power")]
     shapes = {k: v[0] for k, v in P.items()}

@@ -19,16 +19,19 @@ COLORS = {
     "body": (0.16, 0.68, 0.68), "back_cover": (0.16, 0.68, 0.68),
     "bezel": (0.42, 0.17, 0.72),
     "control_panel": (0.95, 0.95, 0.95), "electronics_tray": (0.9, 0.9, 0.9),
-    "speaker_grille": (1.0, 0.78, 0.10), "foot": (1.0, 0.78, 0.10),
+    "speaker_grille": (1.0, 0.78, 0.10), 
+    **{f"foot_{e}_{d}": (1.0, 0.78, 0.10) for e in ("front", "back") for d in ("left", "right")},
     "knob_cap": (1.0, 0.78, 0.10), "antenna_dome": (1.0, 0.78, 0.10),
     "deco_triangle": (1.0, 0.78, 0.10),
     "knob_base_power": (1.0, 0.18, 0.58), "knob_base_dummy": (1.0, 0.18, 0.58),
     "base_plinth": (1.0, 0.18, 0.58), "antenna_tip": (1.0, 0.18, 0.58),
     "deco_bolt_top": (1.0, 0.18, 0.58), "deco_bolt_corner": (1.0, 0.18, 0.58), "deco_dot": (1.0, 0.18, 0.58),
-    "deco_checker_front": (0.95, 0.95, 0.95), "deco_checker_vertical": (0.95, 0.95, 0.95), "deco_checker_side": (0.95, 0.95, 0.95),
+    "deco_checker_front": (0.95, 0.95, 0.95), "deco_checker_vertical": (0.95, 0.95, 0.95), "deco_checker_wrap_left": (0.95, 0.95, 0.95),
+    "deco_checker_wrap_right": (0.95, 0.95, 0.95),
     "antenna_rod_optional": (0.8, 0.8, 0.85),
     "ref_display": (0.05, 0.3, 0.6), "ref_screen": (0.02, 0.02, 0.06),
     "ref_checker_black": (0.03, 0.03, 0.03),
+    "ref_speaker_cloth": (0.01, 0.01, 0.01),
     "ref_speaker": (0.05, 0.05, 0.05), "ref_cells": (0.1, 0.5, 0.2),
 }
 METAL = {"antenna_rod_optional"}
@@ -95,7 +98,7 @@ def setup():
         nt.links.new(em.outputs["Emission"], nt.nodes["Material Output"].inputs["Surface"])
         pl.data.materials.append(m)
     # floor
-    bpy.ops.mesh.primitive_plane_add(size=3000, location=(0, 0, -24.0))
+    bpy.ops.mesh.primitive_plane_add(size=3000, location=(0, 0, -28.0))
     bpy.context.object.data.materials.append(mat("floor", (0.12, 0.1, 0.14)))
 
     def light(name, loc, energy, size=400, color=(1, 1, 1)):
@@ -129,6 +132,12 @@ sc, objs = setup()
 shoot(sc, os.path.join(OUT, "render_front.png"), (-330, -620, 330))
 shoot(sc, os.path.join(OUT, "render_left.png"), (-640, -330, 230), target=(-60, 40, 90))
 shoot(sc, os.path.join(OUT, "render_straight.png"), (0, -900, 110), target=(0, 0, 100), lens=55)
+shoot(sc, os.path.join(OUT, "render_corner.png"), (-420, -330, 90), target=(-125, 20, 20), lens=85)
+shoot(sc, os.path.join(OUT, "render_bolt.png"), (40, -420, 230), target=(88, 0, 150), lens=100)
+shoot(sc, os.path.join(OUT, "render_grille.png"), (20, -420, 170), target=(108, 0, 44), lens=110)
+objs["deco_bolt_top"].hide_render = True
+shoot(sc, os.path.join(OUT, "render_bolt_pocket.png"), (40, -420, 230), target=(88, 0, 150), lens=100)
+objs["deco_bolt_top"].hide_render = False
 for n in ("back_cover",):
     objs[n].hide_render = True
 shoot(sc, os.path.join(OUT, "render_back_open.png"), (380, 640, 380), target=(0, 60, 70))

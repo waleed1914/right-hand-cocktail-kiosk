@@ -20,8 +20,8 @@ and a DC charge jack on the back.
 | `out/step/` | The same parts as STEP for Fusion 360 / FreeCAD. |
 | `out/tv_assembly.step` | The full coloured assembly. |
 | `out/tv_client_preview.obj` (+ `.mtl`) | Assembled TV in full colour, for showing the client (opens in colour in Bambu Studio). |
-| `out/render_*.png` | Preview renders (front, left, straight, back open). |
-| `bolt_shape.py` | 2D outline of the zig-zag lightning bolt. |
+| `out/render_*.png` | Preview renders (front, left, straight, corner, bolt, bolt pocket, grille, back open). |
+| `bolt_shape.py` | 2D outline of the zig-zag corner bolt. The top bolt is `TB_PTS` in `tv_enclosure.py`. |
 
 Rebuild after changing a parameter:
 
@@ -36,8 +36,8 @@ models of the display, speaker and cells, and exits non-zero if any do.
 
 ## Overall size
 
-290 W × 176 H × 150 D mm for the body. About 200 mm tall including the base
-and feet, and about 320 mm to the antenna tips. The largest print is the body
+290 W × 176 H × 150 D mm for the body. About 204 mm tall including the base
+and feet, and about 324 mm to the antenna tips. The largest print is the body
 (286 × 176 mm footprint), which needs a **300 × 300 bed**.
 
 ## Parts and print settings
@@ -46,22 +46,24 @@ PLA or PETG, 0.2 mm layers, 3 walls, 15 % infill unless noted.
 
 | Part | Colour | Qty | Notes |
 |---|---|---|---|
-| body | turquoise | 1 | Front face down, as exported. Turn on supports for the vent slots and floor bosses only (horizontal holes), "build-plate only" is enough. ~12 h. |
+| body | turquoise | 1 | Front face down, as exported. Turn on supports for the vent slots, the floor bosses and the 1.5 mm deep grille pocket; "build-plate only" is enough. ~12 h. |
 | bezel | purple | 1 | Front face down. No supports (the CRT bowl stays under ~48°). |
 | back_cover | turquoise | 1 | Outside face down. |
 | control_panel | white | 1 | Front face down. |
-| speaker_grille | yellow | 1 | Front face down. |
+| speaker_grille | yellow | 1 | Front face down. Sits 1.5 mm deep in the body. |
 | knob_base_power / knob_base_dummy | pink | 1 + 1 | As exported. |
 | knob_cap | yellow | 2 | Glued onto the knob hub. |
 | antenna_dome | yellow | 1 | Flat side down. |
 | antenna_tip | pink | 2 | Flat side down. |
 | antenna_rod_optional | – | 2 | Better: 5 mm aluminium or chrome rod cut to 140 mm. |
 | base_plinth | pink | 1 | Exported upside down (top face on the bed). |
-| foot | yellow | 4 | |
+| foot_front_left / _right, foot_back_left / _right | yellow | 1 each | Each foot matches its own corner. Print with the peg pointing up, as exported. |
 | electronics_tray | white | 1 | |
 | deco_bolt_corner | pink | 1 | The big zig-zag bolt that wraps the front-left corner. It is shaped to fit the body exactly. Print it with the side part flat on the bed, as exported. |
-| deco_bolt_top, deco_triangle, deco_dot | pink / yellow | | Glue-on. The renders show where they go. |
-| deco_checker_front, deco_checker_side ×2, deco_checker_vertical | white + black | | Pause/change filament at **z = 1.6 mm** to black (or use AMS), so the raised squares come out black. |
+| deco_bolt_top | pink | 1 | Glue it into the engraved pockets in the bezel (1.5 mm deep) and the body (1 mm deep), **after** the bezel and control panel are screwed on. Print face down, as exported. |
+| deco_triangle, deco_dot | yellow / pink | 1 each | Glue-on. The renders show where they go. |
+| deco_checker_front, deco_checker_vertical | white + black | 1 each | Pause/change filament at **z = 1.6 mm** to black (or use AMS), so the raised squares come out black. |
+| deco_checker_wrap_left, deco_checker_wrap_right | white + black | 1 each | Curved pieces that carry the band around the front corners and along the sides. Print standing up, as exported, with a brim. A filament change by height does not work here: colour the raised squares with the Bambu paint tool (AMS) or paint them by hand. |
 
 The Memphis speckle pattern is meant to be painted (paint pen or splatter) or
 applied as vinyl, not modelled.
@@ -73,7 +75,9 @@ applied as vinyl, not modelled.
 | M3 heat-set inserts (OD 4.6, L 5.7), holes are Ø4.0 | 22 |
 | M3 × 8 pan head (display, tray, back cover) | 12 |
 | M3 × 12 pan head (plinth → body, feet → plinth) | 8 |
-| M3 × 8 self-tapping / plastite (panel, grille, bezel) | 8 |
+| M3 × 8 self-tapping / plastite (panel, bezel) | 6 |
+| M3 × **5** self-tapping / plastite (grille; longer screws come through the front) | 2 |
+| Black speaker cloth, about 50 × 46 mm, max 0.3 mm thick | 1 |
 | Potentiometer with SPST switch, 24 mm body, M7 bushing, 6 mm D-shaft (e.g. WH138/RV24 "with switch"), **or** a rotary switch with a 6 mm D-shaft. Change `SWITCH_BUSHING_D` if the bushing is 3/8" (9.8 mm). | 1 |
 | Panel DC jack 5.5 × 2.1 mm. **Measure its thread** and set `DC_JACK_D` (default 8 mm). | 1 |
 | Ø40 mm 4–8 Ω speaker, ≤ 2 W, with a PH1.25 2-pin lead for the TJC | 1 |
@@ -86,7 +90,7 @@ applied as vinyl, not modelled.
 
 1. Press the heat-set inserts into the bezel (4), the body (4 display
    standoffs, 4 back-cover bosses, 4 tray standoffs, and 4 plinth bosses from
-   underneath), the antenna dome and the plinth feet columns (from underneath).
+   underneath), the antenna dome and the plinth legs (from underneath).
 2. **Bezel → body (do this first).** Push the bezel's rear lip into the screen
    opening. Screw it on from inside with 4 × M3 × 8 through the holes around the
    opening. The display covers these screws afterwards.
@@ -97,7 +101,9 @@ applied as vinyl, not modelled.
 4. **Switch.** Fit the pot/switch from inside through the top hole, and
    tighten its nut in the recess on the front of the panel. Trim the shaft so
    the knob sits ~1 mm off the panel.
-5. **Panel and grille.** Screw them on from inside with self-tapping M3. Glue
+5. **Panel and grille.** Lay the black speaker cloth in the grille pocket and
+   put the grille on top (keep the cloth clear of the two screw holes). Screw
+   both parts on from inside: M3 × 8 for the panel, M3 × 5 for the grille. Glue
    the dummy knob's pin into the lower hole. Press and glue the yellow caps onto
    both knob hubs.
 6. **Speaker.** Hot-glue the Ø40 speaker into the ring behind the grille, then
@@ -109,7 +115,8 @@ applied as vinyl, not modelled.
 8. **Antenna.** Screw the dome on from inside (M3 × 8 through the top). Glue
    the rods into the dome and the tips onto the rods.
 9. **Base.** Screw the plinth to the body from underneath (M3 × 12 into the
-   floor inserts), then screw the feet to the plinth.
+   floor inserts). Then push each foot's peg into the screw recess of its leg
+   and fix it with one M3 × 12. The feet cover the plinth screws.
 10. Fit the DC jack in the back cover, wire everything up, and close the back
     with 4 × M3 × 8.
 
